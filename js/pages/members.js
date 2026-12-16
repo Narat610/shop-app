@@ -1,0 +1,48 @@
+// បុគ្គលិក: អនុម័ត កំណត់តួនាទី បិទគណនី
+import * as st from '../store.js';
+import { S } from '../store.js';
+import { $, $$, esc, L, cfg, icon, toast, confirmBox, copyText, dd, initials } from '../ui.js';
+import { me } from '../session.js';
+import { roleName } from '../main.js';
+
+let el;
+
+export default {
+  mount(root) {
+    el = root;
+    el.innerHTML = `<div class="page-h"><div><h1>${L('បុគ្គលិក', 'Members')}</h1><p>${L('គ្រប់គ្រងអ្នកដែលអាចប្រើកម្មវិធី', 'Manage who can use the app')}</p></div></div>
+      <div class="glass card stack"><h2>${L('របៀបបន្ថែមបុគ្គលិក', 'How to add staff')}</h2>
+        <ol style="margin:0;padding-left:20px;line-height:1.9">
+          <li>${L('ផ្ញើតំណកម្មវិធីនេះទៅបុគ្គលិក', 'Send this app link to your staff')}</li>
+          <li>${L('បុគ្គលិកចុច «បង្កើតគណនីថ្មី» ហើយចុះឈ្មោះដោយអ៊ីមែល', 'They tap “Create account” and sign up with email')}</li>
+          <li>${L('ឈ្មោះរបស់ពួកគេនឹងលេចនៅខាងក្រោម ក្នុងស្ថានភាព «រង់ចាំអនុម័ត» — ចុចអនុម័ត', 'They appear below as “Pending” — tap Approve')}</li></ol>
+        <div class="row"><input class="in grow" readonly value="${esc(location.origin + location.pathname)}" id="mLink"><button class="btn" id="mCopy">${icon('copy')}${L('ចម្លងតំណ', 'Copy link')}</button></div></div>
+      <div class="glass card"><h2>${L('អ្នកប្រើទាំងអស់', 'All users')}</h2><div id="mList"></div></div>
+      <div class="glass card"><h2>${L('តួនាទី', 'Roles')}</h2><div class="sm" style="line-height:1.9">
+        <b>${L('ម្ចាស់ហាង', 'Owner')}</b> — ${L('សិទ្ធិពេញលេញ ការកំណត់ និងបុគ្គលិក', 'full access, settings and members')}<br>
+        <b>${L('អ្នកគ្រប់គ្រង', 'Manager')}</b> — ${L('ធ្វើបានគ្រប់យ៉ាង លើកលែងការកំណត់ និងបុគ្គលិក អាចលុបទិន្នន័យ', 'everything except settings and members; can delete')}<br>
+        <b>${L('បុគ្គលិក', 'Staff')}</b> — ${L('បញ្ចូលកុម្មង់ ស្តុក អតិថិជន មិនអាចលុប', 'enter orders, stock, customers; cannot delete')}${cfg().hideProfit ? ' · ' + L('មើលមិនឃើញថ្លៃដើម និងប្រាក់ចំណេញ', 'cannot see cost and profit') : ''}</div>
+        <p class="xs mut" style="margin:8px 0 0">${L('ចំណាំ៖ ការលាក់ថ្លៃដើមពីបុគ្គលិក គ្រាន់តែលាក់លើអេក្រង់ប៉ុណ្ណោះ។', 'Note: hiding cost from staff only hides it on screen.')}</p></div>`;
+    $('#mCopy').onclick = () => copyText($('#mLink').value);
+    draw();
+  },
+  update(ch) { if (ch.has('users') || ch.has('orders')) draw(); }
+};
+
+function draw() {
+  const box = $('#mList'); if (!box) return;
+  const us = Object.values(S.users).sort((a, b) => ({ pending: 0, owner: 1, manager: 2, staff: 3, disabled: 4 }[a.role] ?? 5) - ({ pending: 0, owner: 1, manager: 2, staff: 3, disabled: 4 }[b.role] ?? 5));
+  const sales = {}; Object.values(S.orders).forEach(o => { sales[o.by] = (sales[o.by] || 0) + 1; });
+  box.innerHTML = us.length ? us.map(u => {
+    const self = u.id === me.uid, owner = u.role === 'owner';
+    return `<div class="list-item" style="flex-wrap:wrap"><span class="avatar">${initials(u.name)}</span>
+      <div class="grow" style="flex:1 1 200px"><b>${esc(u.name || '—')}</b>${self ? ` <span class="badge">${L('អ្នក', 'You')}</span>` : ''}<div class="xs mut">${esc(u.email || '')} · ${L('ចូលរួម', 'joined')} ${dd(u.at)} · ${sales[u.name] || 0} ${L('កុម្មង់', 'orders')}</div></div>
+      ${u.role === 'pending' ? `<span class="badge b-orange">${roleName('pending')}</span><button class="btn sm pri" data-ok="${esc(u.id)}">${icon('check')}${L('អនុម័ត', 'Approve')}</button><button class="btn sm" data-no="${esc(u.id)}">${L('បដិសេធ', 'Reject')}</button>`
+        : owner || self ? `<span class="badge b-green">${roleName(u.role)}</span>`
+        : `<select class="in" data-role="${esc(u.id)}" style="width:auto;min-height:38px">${['manager', 'staff', 'disabled'].map(r => `<option value="${r}"${r === u.role ? ' selected' : ''}>${roleName(r)}</option>`).join('')}</select>`}
+    </div>`;
+  }).join('') : `<div class="empty">—</div>`;
+  $$('[data-ok]', box).forEach(b => b.onclick = () => { st.update('users', b.dataset.ok, { role: 'staff' }); toast(L('បានអនុម័ត ✓', 'Approved ✓'), 'ok'); });
+  $$('[data-no]', box).forEach(b => b.onclick = async () => { if (await confirmBox(L('បដិសេធអ្នកនេះ?', 'Reject this person?'))) st.update('users', b.dataset.no, { role: 'disabled' }); });
+  $$('[data-role]', box).forEach(s => s.onchange = () => { st.update('users', s.dataset.role, { role: s.value }); toast(L('បានប្តូរតួនាទី', 'Role changed'), 'ok'); });
+}

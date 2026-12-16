@@ -1,0 +1,47 @@
+rules_version = '2';
+// ច្បាប់សុវត្ថិភាព: មានតែម្ចាស់ហាង និងបុគ្គលិកដែលបានអនុម័តប៉ុណ្ណោះ អាចមើល និងកែទិន្នន័យ
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function ownerDoc() { return get(/databases/$(database)/documents/meta/owner); }
+    function hasOwner() { return exists(/databases/$(database)/documents/meta/owner); }
+    function isOwner() { return signedIn() && hasOwner() && ownerDoc().data.uid == request.auth.uid; }
+    function myRole() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role; }
+    function hasProfile() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function isMember() { return hasProfile() && myRole() in ['owner', 'manager', 'staff']; }
+    function isManager() { return hasProfile() && myRole() in ['owner', 'manager']; }
+
+    // ម្ចាស់ហាង (បង្កើតបានតែម្តង ដោយអ្នកប្រើដំបូង)
+    match /meta/owner {
+      allow read: if signedIn();
+      allow create: if signedIn() && !hasOwner() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // អ្នកប្រើ
+    match /users/{uid} {
+      allow read: if isMember() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid && (
+        request.resource.data.role == 'pending' ||
+        (request.resource.data.role == 'owner' && hasOwner() && ownerDoc().data.uid == uid)
+      );
+      allow update: if isOwner() && uid != request.auth.uid;
+      allow delete: if isOwner() && uid != request.auth.uid;
+    }
+
+    // ការកំណត់ហាង: គ្រប់គ្នាអាន មានតែម្ចាស់ហាងកែ
+    match /settings/{id} {
+      allow read: if isMember();
+      allow write: if isOwner();
+    }
+
+    // ទិន្នន័យហាង: សមាជិកអាន/បន្ថែម/កែ, លុបបានតែម្ចាស់ហាង ឬអ្នកគ្រប់គ្រង
+    match /products/{id}  { allow read, create, update: if isMember(); allow delete: if isManager(); }
+    match /orders/{id}    { allow read, create, update: if isMember(); allow delete: if isManager(); }
+    match /customers/{id} { allow read, create, update: if isMember(); allow delete: if isManager(); }
+    match /suppliers/{id} { allow read, create, update: if isMember(); allow delete: if isManager(); }
+    match /moves/{id}     { allow read, create: if isMember(); allow update, delete: if isManager(); }
+    match /finance/{id}   { allow read, create, update: if isMember(); allow delete: if isManager(); }
+  }
+}

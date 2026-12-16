@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>គ្រប់គ្រងហាង</title>
+<meta name="theme-color" content="#14361f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="bg"></div>
+
+<!-- ផ្ទាំងចាប់ផ្តើម -->
+<div id="boot" class="center-screen">
+  <div class="glass boot-card">
+    <div class="spinner"></div>
+    <div id="bootMsg">កំពុងបើកកម្មវិធី…</div>
+  </div>
+</div>
+
+<!-- ផ្ទាំងចូលគណនី -->
+<div id="auth" class="center-screen" hidden></div>
+
+<!-- កម្មវិធី -->
+<div id="app" hidden>
+  <aside id="side" class="glass">
+    <div class="brand">
+      <div id="brandLogo" class="logo"></div>
+      <div class="brand-txt"><b id="brandName"></b><small id="brandSub"></small></div>
+      <button class="icon-btn only-mobile" id="sideClose" aria-label="Close menu"></button>
+    </div>
+    <nav id="nav"></nav>
+  </aside>
+  <div id="scrim"></div>
+  <main id="main">
+    <header id="top" class="glass">
+      <button class="icon-btn only-mobile" id="menuBtn" aria-label="Menu"></button>
+      <div class="search-wrap">
+        <label class="search">
+          <span class="ico" data-icon="search"></span>
+          <input id="gSearch" type="search" autocomplete="off">
+        </label>
+        <div id="gResults" class="glass dropdown" hidden></div>
+      </div>
+      <button class="icon-btn" id="gScan" data-icon="scan"></button>
+      <div class="seg" id="curSeg"><button data-cur="USD">$</button><button data-cur="KHR">៛</button></div>
+      <button class="chip-btn" id="langBtn"></button>
+      <div class="bell-wrap">
+        <button class="icon-btn" id="bellBtn" data-icon="bell"><span id="bellCount" class="dot" hidden></span></button>
+        <div id="bellList" class="glass dropdown right" hidden></div>
+      </div>
+      <div class="user-wrap">
+        <button class="user-btn" id="userBtn"><span id="userAv" class="avatar"></span><span class="user-txt"><b id="userName"></b><small id="userRole"></small></span></button>
+        <div id="userMenu" class="glass dropdown right" hidden></div>
+      </div>
+    </header>
+    <div id="page"></div>
+  </main>
+  <nav id="bottom" class="glass only-mobile"></nav>
+</div>
+
+<div id="modals"></div>
+<div id="toasts"></div>
+<div id="printArea"></div>
+
+<!-- បណ្ណាល័យ (Libraries) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
