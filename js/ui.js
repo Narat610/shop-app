@@ -150,6 +150,7 @@ export const pickFile = (accept = 'image/*', capture) => new Promise(res => {
 const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter() : null;
 export const abbr = s => { const t = String(s || '?').trim() || '?'; const g = seg ? [...seg.segment(t)].map(x => x.segment) : [...t]; return /[\u1780-\u17FF]/.test(g[0]) ? g[0] : g.slice(0, 2).join(''); };
 export const initials = s => esc(abbr(s));
+export const avatarHTML = u => u && u.photo ? `<img src="${esc(u.photo)}" alt="">` : initials(u && u.name);
 export const thumb = (p, cls = '') => `<div class="thumb ${cls}">${p && p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : initials(p && p.name)}</div>`;
 
 /* ---------- ស្កេនបាកូដ (កាមេរ៉ា / រូបថត / Paste) ---------- */

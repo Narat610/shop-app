@@ -26,7 +26,8 @@ service cloud.firestore {
         request.resource.data.role == 'pending' ||
         (request.resource.data.role == 'owner' && hasOwner() && ownerDoc().data.uid == uid)
       );
-      allow update: if isOwner() && uid != request.auth.uid;
+      allow update: if (isOwner() && uid != request.auth.uid) ||
+        (signedIn() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'photo']));
       allow delete: if isOwner() && uid != request.auth.uid;
     }
 

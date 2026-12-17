@@ -1,7 +1,7 @@
 // បុគ្គលិក: អនុម័ត កំណត់តួនាទី បិទគណនី
 import * as st from '../store.js';
 import { S } from '../store.js';
-import { $, $$, esc, L, cfg, icon, toast, confirmBox, copyText, dd, initials } from '../ui.js';
+import { $, $$, esc, L, cfg, icon, toast, confirmBox, copyText, dd, initials, avatarHTML } from '../ui.js';
 import { me } from '../session.js';
 import { roleName } from '../main.js';
 
@@ -35,7 +35,7 @@ function draw() {
   const sales = {}; Object.values(S.orders).forEach(o => { sales[o.by] = (sales[o.by] || 0) + 1; });
   box.innerHTML = us.length ? us.map(u => {
     const self = u.id === me.uid, owner = u.role === 'owner';
-    return `<div class="list-item" style="flex-wrap:wrap"><span class="avatar">${initials(u.name)}</span>
+    return `<div class="list-item" style="flex-wrap:wrap"><span class="avatar">${avatarHTML(u)}</span>
       <div class="grow" style="flex:1 1 200px"><b>${esc(u.name || '—')}</b>${self ? ` <span class="badge">${L('អ្នក', 'You')}</span>` : ''}<div class="xs mut">${esc(u.email || '')} · ${L('ចូលរួម', 'joined')} ${dd(u.at)} · ${sales[u.name] || 0} ${L('កុម្មង់', 'orders')}</div></div>
       ${u.role === 'pending' ? `<span class="badge b-orange">${roleName('pending')}</span><button class="btn sm pri" data-ok="${esc(u.id)}">${icon('check')}${L('អនុម័ត', 'Approve')}</button><button class="btn sm" data-no="${esc(u.id)}">${L('បដិសេធ', 'Reject')}</button>`
         : owner || self ? `<span class="badge b-green">${roleName(u.role)}</span>`

@@ -1,7 +1,7 @@
 // ចំណុចចាប់ផ្តើមកម្មវិធី: ចូលគណនី ប្លង់ ម៉ឺនុយ ការជូនដំណឹង
 import * as st from './store.js';
 import { S } from './store.js';
-import { $, $$, esc, L, lang, setLang, cfg, icon, fillIcons, toast, money, cur, setCur, initials, scanBarcode, modal } from './ui.js';
+import { $, $$, esc, L, lang, setLang, cfg, icon, fillIcons, toast, money, cur, setCur, initials, avatarHTML, scanBarcode, modal } from './ui.js';
 import { me, isOwner, isManager, setGo } from './session.js';
 import { applyLook } from './look.js';
 import { alerts, findByCode, orders, orderNo, normPhone } from './logic.js';
@@ -172,6 +172,7 @@ st.onData(ch => {
     if (mine.role === 'disabled' || mine.role === 'pending') { location.reload(); return; }
     me.role = mine.role; me.name = mine.name || me.name;
   }
+  if (mine && mine.name) me.name = mine.name;
   if (ch.has('settings')) { const c = cfg(); try { localStorage.setItem('shopName', c.name); c.logo ? localStorage.setItem('shopLogo', c.logo) : localStorage.removeItem('shopLogo'); } catch (e) {} }
   renderChrome();
   if (current && current.update) { try { current.update(ch); } catch (e) { console.error(e); } }
@@ -194,7 +195,9 @@ function renderChrome() {
   $('#bMenu').onclick = e => { e.preventDefault(); openSide(true); };
   $('#userName').textContent = me.name;
   $('#userRole').textContent = roleName(me.role);
-  $('#userAv').innerHTML = initials(me.name);
+  const mu = { ...(S.users[me.uid] || {}), name: me.name };
+  $('#userAv').innerHTML = avatarHTML(mu);
+  $('#sideUser').innerHTML = `<span class="avatar">${avatarHTML(mu)}</span><span class="user-txt" style="display:flex"><b>${esc(me.name)}</b><small>${roleName(me.role)} · ${L('ប្តូររូប និងឈ្មោះ', 'Edit profile')}</small></span>`;
   $('#langBtn').textContent = lang === 'km' ? 'ខ្មែរ / EN' : 'EN / ខ្មែរ';
   $('#gSearch').placeholder = L('ស្វែងរកផលិតផល SKU អតិថិជន ឬលេខទូរស័ព្ទ…', 'Search products, SKU, customers or phone…');
   $$('#curSeg button').forEach(b => b.classList.toggle('on', b.dataset.cur === cur()));
@@ -224,6 +227,7 @@ function bindChrome() {
   fillIcons(document);
   $('#menuBtn').onclick = () => openSide(true);
   $('#sideClose').onclick = $('#scrim').onclick = () => openSide(false);
+  $('#sideUser').onclick = () => openSide(false);
   $('#nav').addEventListener('click', e => { if (e.target.closest('a')) openSide(false); });
   window.addEventListener('hashchange', route);
   $('#langBtn').onclick = () => { setLang(lang === 'km' ? 'en' : 'km'); renderChrome(); route(true); };
@@ -233,8 +237,10 @@ function bindChrome() {
     e.stopPropagation(); const m = $('#userMenu'); closeDrops('#userMenu'); m.hidden = !m.hidden;
     m.innerHTML = `<div style="padding:10px"><b>${esc(me.name)}</b><br><small class="mut">${esc(me.email)} · ${roleName(me.role)}</small></div>
       <button class="item" data-lang>${icon('swap')}${lang === 'km' ? 'English' : 'ខ្មែរ'}</button>
+      <a href="#settings">${icon('member')}${L('ប្តូររូប និងឈ្មោះ', 'Edit photo & name')}</a>
       <a href="#settings">${icon('settings')}${L('ការកំណត់', 'Settings')}</a>
       <button class="item" data-out>${icon('logout')}${L('ចាកចេញ', 'Sign out')}</button>`;
+    $$('a', m).forEach(a => a.onclick = () => { m.hidden = true; });
     m.querySelector('[data-out]').onclick = () => { st.auth.logout(); };
     m.querySelector('[data-lang]').onclick = () => $('#langBtn').click();
   };

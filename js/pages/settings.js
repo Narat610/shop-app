@@ -1,7 +1,7 @@
 // ការកំណត់: ហាង Logo រូបិយប័ណ្ណ ភាសា ការជូនដំណឹង ឃ្លាំង គណនី ផ្ទៃក្រោយ Backup
 import * as st from '../store.js';
 import { S } from '../store.js';
-import { $, $$, esc, num, L, lang, setLang, cfg, icon, toast, confirmBox, compressImage, pickFile, download, pref, cur, setCur, initials, dt } from '../ui.js';
+import { $, $$, esc, num, L, lang, setLang, cfg, icon, toast, confirmBox, compressImage, pickFile, download, pref, cur, setCur, initials, avatarHTML, dt } from '../ui.js';
 import { BGS, ACCENTS, look, applyLook } from '../look.js';
 import { me, isOwner, isManager } from '../session.js';
 import { pQty } from '../logic.js';
@@ -11,7 +11,7 @@ const saveShop = d => st.set('settings', 'shop', d, true);
 
 export default {
   mount(root) { el = root; draw(); },
-  update(ch) { if (ch.has('settings') && !el.contains(document.activeElement)) draw(); }
+  update(ch) { if ((ch.has('settings') || ch.has('users')) && !el.contains(document.activeElement)) draw(); }
 };
 
 const chips = (arr, key) => `<div class="row" style="gap:6px">${arr.map((v, i) => `<span class="badge" style="font-size:14px;padding:6px 6px 6px 12px">${esc(v)}<button class="icon-btn sm" style="width:28px;height:28px;border:0" data-rm-${key}="${i}" aria-label="${L('ដកចេញ', 'Remove')}">${icon('close')}</button></span>`).join('')}</div>
@@ -68,7 +68,10 @@ function draw() {
     <button class="btn" id="bk" style="align-self:flex-start">${icon('download')}${L('ទាញយក Backup', 'Download backup')}</button></div>` : ''}
 
   <div class="glass card stack"><h2>${L('គណនី', 'Account')}</h2>
-    <div class="sm">${esc(me.name)} · ${esc(me.email)}</div>
+    <div class="row" style="align-items:center"><span class="avatar" id="meAv" style="width:80px;height:80px;font-size:28px">${avatarHTML({ ...(S.users[me.uid] || {}), name: me.name })}</span>
+      <div class="stack" style="gap:8px"><button class="btn" id="meUp">${icon('camera')}${L('ដាក់រូបរបស់ខ្ញុំ', 'Upload my photo')}</button>${(S.users[me.uid] || {}).photo ? `<button class="btn sm" id="meDel">${icon('trash')}${L('ដករូបចេញ', 'Remove photo')}</button>` : ''}</div></div>
+    <div class="row" style="flex-wrap:nowrap"><label class="f grow">${L('ឈ្មោះរបស់ខ្ញុំ', 'My name')}<input class="in" id="meName" value="${esc(me.name)}"></label><button class="btn pri" id="meSave" style="align-self:flex-end">${L('រក្សាទុក', 'Save')}</button></div>
+    <div class="sm mut">${esc(me.email)}</div>
     <div class="row"><button class="btn" id="pwReset">${icon('key')}${L('ប្តូរពាក្យសម្ងាត់ (ផ្ញើអ៊ីមែល)', 'Change password (email link)')}</button><button class="btn" id="logout">${icon('logout')}${L('ចាកចេញ', 'Sign out')}</button></div></div>`;
   bind();
 }
@@ -119,4 +122,7 @@ function bind() {
   });
   on('#pwReset', 'onclick', async () => { try { await st.auth.reset(me.email); toast(L('បានផ្ញើតំណប្តូរពាក្យសម្ងាត់ទៅអ៊ីមែលរបស់អ្នក', 'Password link sent to your email'), 'ok'); } catch (e) { toast(e.message, 'err'); } });
   on('#logout', 'onclick', () => st.auth.logout());
+  on('#meUp', 'onclick', async () => { const f = await pickFile('image/*'); if (!f) return; try { const img = await compressImage(f, 200, .82); await st.update('users', me.uid, { photo: img }); toast(L('បានប្តូររូប ✓', 'Photo updated ✓'), 'ok'); } catch (e) { if (!e.code) toast(L('អានរូបមិនបាន', 'Cannot read image'), 'err'); } });
+  on('#meDel', 'onclick', () => st.update('users', me.uid, { photo: '' }));
+  on('#meSave', 'onclick', async () => { const n = $('#meName').value.trim(); if (!n) return toast(L('សូមបញ្ចូលឈ្មោះ', 'Enter a name'), 'err'); try { await st.update('users', me.uid, { name: n }); me.name = n; toast(L('បានរក្សាទុក ✓', 'Saved ✓'), 'ok'); } catch (e) {} });
 }
