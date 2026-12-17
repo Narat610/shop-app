@@ -223,7 +223,11 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
   #scrim.on{display:block}
   #top{top:10px;padding:8px;gap:8px}
   .search-wrap{order:10;flex-basis:100%}
-  .user-txt,#langBtn{display:none}
+  #langBtn{display:none}
+  .user-wrap{margin-left:auto}
+  .user-btn .user-txt{max-width:96px}
+  .user-btn .user-txt b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .user-btn .user-txt small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .side-user{display:flex}
   #main{gap:14px}
   h1{font-size:24px}
@@ -244,6 +248,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
   .modal{max-height:94dvh;border-radius:22px 22px 0 0}
   .hide-m{display:none}
 }
+@media (max-width:360px){.user-btn .user-txt{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ===== បោះពុម្ព ===== */
