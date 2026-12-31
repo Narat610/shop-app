@@ -1,8 +1,9 @@
 // ផ្ទាំងសង្ខេប
-import { S } from '../store.js';
+import { S, ensureFull, isFull, WINDOW_DAYS } from '../store.js';
 import { $, $$, esc, num, L, cfg, icon, money, dt, isoDay, isoMonth, startOfDay, DAY, monthName, thumb, qty } from '../ui.js';
 import { summary, rangeOf, orders, orderTotals, orderNo, statusBadge, ACTIVE, products, pQty, stockState, alerts, customerStats, inR } from '../logic.js';
 import { canProfit, go } from '../session.js';
+import { has } from '../plan.js';
 import { openOrder } from './orders.js';
 import { openProduct } from './products.js';
 import { openCustomer } from './customers.js';
@@ -12,6 +13,7 @@ let el, rk = '30', chart = null;
 export default {
   mount(root) {
     el = root;
+    if (rk === '365' || rk === '90') ensureFull(['orders', 'finance']);
     const c = cfg();
     el.innerHTML = `<div class="page-h"><div><h1 id="dName">${esc(c.name)}</h1><p>${L('ផ្ទាំងសង្ខេប', 'Dashboard')} · <span id="dRangeTxt"></span></p></div>
       <div class="tabs" id="dRange">${[['7', L('៧ ថ្ងៃ', '7D')], ['30', L('៣០ ថ្ងៃ', '30D')], ['90', L('៩០ ថ្ងៃ', '90D')], ['365', L('១ ឆ្នាំ', '1Y')]].map(r => `<button data-r="${r[0]}">${r[1]}</button>`).join('')}</div>
@@ -31,10 +33,10 @@ export default {
       <div class="grid g3">
         <div class="glass card" id="dFinBox"><h2>${L('ចំណូល និងចំណាយ', 'Income & expenses')}</h2><div class="bars" id="dFin"></div></div>
         <div class="glass card"><h2>${L('ការលក់តាមប្រភព', 'Sales by channel')}</h2><div class="bars" id="dCh"></div></div>
-        <div class="glass card"><h2>${L('អតិថិជនទិញច្រើនជាងគេ', 'Top customers')}</h2><div id="dTop"></div></div>
+        <div class="glass card"><h2>${L('អតិថិជនទិញច្រើនជាងគេ', 'Top customers')} <small class="mut" id="dTopN"></small></h2><div id="dTop"></div></div>
       </div>
       <div class="glass card"><h2>${L('ផលិតផលលក់ដាច់ជាងគេ', 'Best sellers')}</h2><div class="bars" id="dBest"></div></div>`;
-    $$('#dRange button').forEach(b => b.onclick = () => { rk = b.dataset.r; draw(); });
+    $$('#dRange button').forEach(b => b.onclick = () => { rk = b.dataset.r; if (rk === '365' || rk === '90') ensureFull(['orders', 'finance']); draw(); });
     $('#dNew').onclick = () => openOrder();
     const q = () => { const c2 = num($('#qc').value), p = num($('#qp').value); const v = c2 * (1 + p / 100); $('#qo').textContent = money(v, 'USD'); $('#qf').textContent = `${money(c2, 'USD')} × (1 + ${p}%) · ${L('ចំណេញ', 'profit')} ${money(v - c2, 'USD')}`; };
     $('#qc').oninput = $('#qp').oninput = q; q();
@@ -70,12 +72,14 @@ function draw() {
     ${ro.map(o => `<tr class="click" data-o="${esc(o.id)}"><td><b>${orderNo(o)}</b><div class="xs mut">${dt(o.at)}</div></td><td>${esc(o.customer?.name || '—')}<div class="xs mut">${esc(o.customer?.phone || '')}</div></td><td class="hide-m">${esc(o.channel || '')}</td><td>${statusBadge(o.status)}</td><td class="r num b">${money(orderTotals(o).total)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${L('មិនទាន់មានកុម្មង់', 'No orders yet')}</div>`;
   $$('#dOrders [data-o]').forEach(r => r.onclick = () => openOrder(r.dataset.o));
   const bars = (sel, rows, fmt = money) => { const max = Math.max(1, ...rows.map(r => Math.abs(r[1]))); $(sel).innerHTML = rows.length ? rows.map(r => `<div class="br"><span title="${esc(r[0])}">${esc(r[0])}</span><div class="bar"><i style="width:${Math.abs(r[1]) / max * 100}%;${r[2] ? 'background:' + r[2] : ''}"></i></div><b class="num">${fmt(r[1])}</b></div>`).join('') : `<div class="empty">${L('មិនមានទិន្នន័យ', 'No data')}</div>`; };
-  $('#dFinBox').hidden = !prof;
-  if (prof) bars('#dFin', [[L('ចំណូល', 'Revenue'), s.revenue + s.shipFee + s.otherIncome, '#fff'], [L('ថ្លៃដើមទំនិញ', 'Cost of goods'), s.cogs, '#cbd5e1'], [L('Facebook Ads', 'Facebook Ads'), s.byCat.ads || 0, '#93c5fd'], [L('ថ្លៃដឹក', 'Delivery'), s.shipCost + (s.byCat.shipping || 0), '#fcd34d'], [L('ថ្លៃវេចខ្ចប់', 'Packaging'), s.packCost + (s.byCat.packing || 0), '#f9a8d4'], [L('ចំណាយផ្សេងៗ', 'Other'), s.expenses - (s.byCat.ads || 0) - (s.byCat.shipping || 0) - (s.byCat.packing || 0), '#c4b5fd']].filter(r => r[1]));
+  const fin = prof && has('finance');
+  $('#dFinBox').hidden = !fin;
+  if (fin) bars('#dFin', [[L('ចំណូល', 'Revenue'), s.revenue + s.shipFee + s.otherIncome, '#fff'], [L('ថ្លៃដើមទំនិញ', 'Cost of goods'), s.cogs, '#cbd5e1'], [L('Facebook Ads', 'Facebook Ads'), s.byCat.ads || 0, '#93c5fd'], [L('ថ្លៃដឹក', 'Delivery'), s.shipCost + (s.byCat.shipping || 0), '#fcd34d'], [L('ថ្លៃវេចខ្ចប់', 'Packaging'), s.packCost + (s.byCat.packing || 0), '#f9a8d4'], [L('ចំណាយផ្សេងៗ', 'Other'), s.expenses - (s.byCat.ads || 0) - (s.byCat.shipping || 0) - (s.byCat.packing || 0), '#c4b5fd']].filter(r => r[1]));
   const ch = {}; orders().filter(o => ACTIVE(o.status) && inR(o.at, rg)).forEach(o => { ch[o.channel || '—'] = (ch[o.channel || '—'] || 0) + orderTotals(o).total; });
   const tot = Object.values(ch).reduce((a, b) => a + b, 0);
   bars('#dCh', Object.entries(ch).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v]), v => `${money(v)} · ${tot ? Math.round(v / tot * 100) : 0}%`);
   const cs = customerStats(), top = Object.entries(cs).filter(([id]) => S.customers[id]).sort((a, b) => b[1].spent - a[1].spent).slice(0, 5);
+  $('#dTopN').textContent = isFull('orders') ? '' : L(`(${WINDOW_DAYS} ថ្ងៃចុងក្រោយ)`, `(last ${WINDOW_DAYS} days)`);
   $('#dTop').innerHTML = top.length ? top.map(([id, x], i) => `<div class="list-item click" data-c="${esc(id)}" style="cursor:pointer"><span class="avatar" style="width:30px;height:30px;font-size:13px;background:rgba(255,255,255,.2)">${i + 1}</span><div class="grow"><b>${esc(S.customers[id].name || S.customers[id].phone)}</b><div class="xs mut">${x.n} ${L('កុម្មង់', 'orders')}</div></div><b class="num">${money(x.spent)}</b></div>`).join('') : `<div class="empty">${L('មិនមានទិន្នន័យ', 'No data')}</div>`;
   $$('#dTop [data-c]').forEach(r => r.onclick = () => openCustomer(r.dataset.c));
   const best = {}; orders().filter(o => ACTIVE(o.status) && inR(o.at, rg)).forEach(o => (o.items || []).forEach(l => { best[l.name] = (best[l.name] || 0) + num(l.qty); }));

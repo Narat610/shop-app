@@ -8,6 +8,7 @@ let el, q = '';
 const purchases = id => Object.values(S.moves).filter(m => m.supplierId === id && m.type === 'in').sort((a, b) => b.at - a.at);
 
 export default {
+  needFull: ['moves'],
   mount(root) {
     el = root;
     el.innerHTML = `<div class="page-h"><div><h1>${L('អ្នកផ្គត់ផ្គង់', 'Suppliers')}</h1><p id="sSum"></p></div>

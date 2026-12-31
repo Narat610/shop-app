@@ -213,6 +213,9 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .report-doc .sum div{border:1px solid #cbd5e1;border-radius:10px;padding:10px}
 .report-doc .sum b{display:block;font-size:18px}
 
+.no-scan #gScan,.no-scan #pScan,.no-scan #skuScan,.no-scan #oScan,.no-scan #mvScan{display:none!important}
+.plan-badge{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:4px 12px;font-weight:700;font-size:13px;background:var(--acc)}
+
 /* ===== ទូរស័ព្ទ ===== */
 @media (max-width:900px){
   .only-mobile{display:inline-flex!important}

@@ -101,7 +101,7 @@ export function openProduct(id, preset = {}) {
       ${ex ? `<div class="glass card" style="padding:14px"><h3 style="margin-bottom:6px">${L('ស្តុកតាមឃ្លាំង', 'Stock by warehouse')}</h3>
         ${c.warehouses.map(w => `<div class="row sm"><span class="grow">${esc(w.name)}</span><b class="num">${pWh(ex, w.id)}</b></div>`).join('')}
         <div class="row sm" style="margin-top:6px"><span class="grow">${L('សរុប', 'Total')}</span><b>${pQty(ex)}</b></div>
-        <div class="row sm mut"><span class="grow">${L('លក់បានសរុប', 'Total sold')}</span><span>${sold}</span></div>
+        <div class="row sm mut"><span class="grow">${st.isFull('orders') ? L('លក់បានសរុប', 'Total sold') : L(`លក់បាន (${st.WINDOW_DAYS} ថ្ងៃចុងក្រោយ)`, `Sold (last ${st.WINDOW_DAYS} days)`)}</span><span>${sold}</span></div>
         <p class="xs mut" style="margin:6px 0 0">${L('ដើម្បីប្តូរចំនួនស្តុក សូមប្រើ «ស្តុក និងឃ្លាំង» ដើម្បីឲ្យមានប្រវត្តិត្រឹមត្រូវ', 'To change stock, use Inventory so history stays correct')}</p></div>` : ''}
     </form>`,
     foot: `${ex && isManager() ? `<button class="btn danger" id="pDel">${icon('trash')}${L('លុប', 'Delete')}</button>` : ''}${ex ? `<a class="btn" href="#inventory" id="pInv">${icon('warehouse')}${L('កែស្តុក', 'Adjust stock')}</a>` : ''}<span class="spacer"></span><button class="btn" data-x>${L('បោះបង់', 'Cancel')}</button><button class="btn pri" id="pSave">${icon('check')}${L('រក្សាទុក', 'Save')}</button>`

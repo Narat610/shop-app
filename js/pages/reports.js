@@ -1,6 +1,6 @@
 // របាយការណ៍ + ទាញយក DOCX / PDF
-import { S } from '../store.js';
-import { $, $$, esc, num, r2, L, cfg, icon, toast, money, dd, dt, isoDay, parseDay, isoMonth, startOfDay, DAY, monthName, opts, download, printHTML, qty } from '../ui.js';
+import { S, ready } from '../store.js';
+import { $, $$, esc, num, r2, L, cfg, icon, toast, confirmBox, money, dd, dt, isoDay, parseDay, isoMonth, startOfDay, DAY, monthName, opts, download, printHTML, qty } from '../ui.js';
 import { summary, orders, orderTotals, ACTIVE, inR, products, pQty, pWh, catLabel, EXP_CATS } from '../logic.js';
 
 let el, type = 'daily', from = '', to = '', year = new Date().getFullYear(), rep = null;
@@ -12,6 +12,7 @@ const TYPES = () => [
 ];
 
 export default {
+  needFull: ['orders', 'finance', 'moves'],
   mount(root) {
     el = root;
     const now = new Date();
@@ -39,9 +40,10 @@ export default {
       if (b.dataset.q === 'year') { year = d.getFullYear(); $('#rYear').value = year; }
       draw();
     });
-    $('#rDocx').onclick = () => rep && exportDocx(rep);
-    $('#rPdf').onclick = () => rep && exportPdf(rep);
-    $('#rPrint').onclick = () => rep && printHTML(reportHTML(rep));
+    const out = async f => { if (rep && (ready(['orders', 'finance', 'moves']) || await confirmBox(L('ប្រវត្តិទាំងអស់មិនទាន់ទាញចប់ទេ ដូច្នេះរបាយការណ៍អាចខ្វះតួលេខ។ បន្តទេ?', 'Full history has not finished loading, so the report may be incomplete. Continue?')))) f(rep); };
+    $('#rDocx').onclick = () => out(exportDocx);
+    $('#rPdf').onclick = () => out(exportPdf);
+    $('#rPrint').onclick = () => out(r => printHTML(reportHTML(r)));
     draw();
   },
   update(ch) { if (ch.has('orders') || ch.has('finance') || ch.has('products')) draw(); }

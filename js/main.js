@@ -4,7 +4,9 @@ import { S } from './store.js';
 import { $, $$, esc, L, lang, setLang, cfg, icon, fillIcons, toast, money, cur, setCur, initials, avatarHTML, scanBarcode, modal } from './ui.js';
 import { me, isOwner, isManager, setGo } from './session.js';
 import { applyLook } from './look.js';
+import * as lic from './license.js';
 import { alerts, findByCode, orders, orderNo, normPhone } from './logic.js';
+import { has, planKey, lockedHTML } from './plan.js';
 
 import dashboard from './pages/dashboard.js';
 import productsPg, { openProduct } from './pages/products.js';
@@ -24,9 +26,9 @@ const PAGES = [
   { id: 'inventory', icon: 'warehouse', t: () => L('ស្តុក និងឃ្លាំង', 'Inventory'), mod: inventory },
   { id: 'orders', icon: 'cart', t: () => L('ការកុម្មង់', 'Orders'), mod: ordersPg },
   { id: 'customers', icon: 'users', t: () => L('អតិថិជន', 'Customers'), mod: customers },
-  { id: 'finance', icon: 'wallet', t: () => L('ហិរញ្ញវត្ថុ', 'Finance'), mod: finance, need: () => isManager() || !cfg().hideProfit },
-  { id: 'suppliers', icon: 'truck', t: () => L('អ្នកផ្គត់ផ្គង់', 'Suppliers'), mod: suppliers },
-  { id: 'reports', icon: 'chart', t: () => L('របាយការណ៍', 'Reports'), mod: reports, need: () => isManager() || !cfg().hideProfit },
+  { id: 'finance', icon: 'wallet', t: () => L('ហិរញ្ញវត្ថុ', 'Finance'), mod: finance, feat: 'finance', need: () => isManager() || !cfg().hideProfit },
+  { id: 'suppliers', icon: 'truck', t: () => L('អ្នកផ្គត់ផ្គង់', 'Suppliers'), mod: suppliers, feat: 'suppliers' },
+  { id: 'reports', icon: 'chart', t: () => L('របាយការណ៍', 'Reports'), mod: reports, feat: 'reports', need: () => isManager() || !cfg().hideProfit },
   { id: 'calc', icon: 'calc', t: () => L('គណនាតម្លៃ', 'Price calculator'), mod: calc },
   { id: 'members', icon: 'member', t: () => L('បុគ្គលិក', 'Members'), mod: members, need: () => isOwner() },
   { id: 'settings', icon: 'settings', t: () => L('ការកំណត់', 'Settings'), mod: settings }
@@ -37,6 +39,8 @@ let current = null, currentId = '', param = null;
 /* ---------- ចាប់ផ្តើម ---------- */
 applyLook();
 setLang(lang);
+document.body.classList.add('plan-' + planKey);
+if (!has('scan')) document.body.classList.add('no-scan');
 st.setErrorHandler(e => {
   console.error(e);
   const c = e && e.code || '';
@@ -46,6 +50,7 @@ st.setErrorHandler(e => {
 boot();
 
 async function boot() {
+  if (!await lic.gate()) return;
   try { await st.init(); }
   catch (e) { $('#bootMsg').innerHTML = L('មិនអាចភ្ជាប់ Firebase បានទេ។ សូមពិនិត្យអ៊ីនធឺណិត ហើយបើកម្តងទៀត។', 'Cannot connect to Firebase. Check your internet and reload.') + `<br><button class="btn" style="margin-top:12px" onclick="location.reload()">${L('បើកម្តងទៀត', 'Reload')}</button>`; return; }
   st.auth.onChange(async u => {
@@ -176,6 +181,7 @@ st.onData(ch => {
   if (ch.has('settings')) { const c = cfg(); try { localStorage.setItem('shopName', c.name); c.logo ? localStorage.setItem('shopLogo', c.logo) : localStorage.removeItem('shopLogo'); } catch (e) {} }
   renderChrome();
   if (current && current.update) { try { current.update(ch); } catch (e) { console.error(e); } }
+  partialNote();
 });
 
 function renderChrome() {
@@ -185,7 +191,7 @@ function renderChrome() {
   $('#brandLogo').innerHTML = c.logo ? `<img src="${esc(c.logo)}" alt="">` : initials(c.name);
   document.title = c.name;
   const pend = orders().filter(o => o.status === 'pending').length;
-  $('#nav').innerHTML = visible().map(p => `<a href="#${p.id}" class="${p.id === currentId ? 'on' : ''}">${icon(p.icon)}<span>${p.t()}</span>${p.id === 'orders' && pend ? `<span class="badge">${pend}</span>` : ''}</a>`).join('');
+  $('#nav').innerHTML = visible().map(p => `<a href="#${p.id}" class="${p.id === currentId ? 'on' : ''}">${icon(p.icon)}<span>${p.t()}</span>${p.feat && !has(p.feat) ? '<span style="margin-left:auto;opacity:.8">🔒</span>' : ''}${p.id === 'orders' && pend ? `<span class="badge">${pend}</span>` : ''}</a>`).join('');
   $('#bottom').innerHTML = `<a href="#dashboard" class="${currentId === 'dashboard' ? 'on' : ''}">${icon('dashboard')}${L('ផ្ទាំង', 'Home')}</a>
     <a href="#orders" class="${currentId === 'orders' ? 'on' : ''}">${icon('cart')}${L('កុម្មង់', 'Orders')}</a>
     <a href="#" class="plus" id="bPlus" aria-label="${L('កុម្មង់ថ្មី', 'New order')}">${icon('plus')}</a>
@@ -267,12 +273,19 @@ function globalSearch() {
   const html = sec(L('ផលិតផល', 'Products'), ps.map(p => `<button class="item" data-p="${esc(p.id)}">${icon('box')}<span>${esc(p.name)} <small class="mut">${esc(p.sku || '')}</small></span></button>`).join(''))
     + sec(L('អតិថិជន', 'Customers'), cs.map(c => `<button class="item" data-c="${esc(c.id)}">${icon('users')}<span>${esc(c.name)} <small class="mut">${esc(c.phone || '')}</small></span></button>`).join(''))
     + sec(L('កុម្មង់', 'Orders'), os.map(o => `<button class="item" data-o="${esc(o.id)}">${icon('cart')}<span>${orderNo(o)} ${esc(o.customer?.name || '')}</span></button>`).join(''));
-  box.innerHTML = html || `<div class="empty">${L('រកមិនឃើញ', 'Nothing found')}</div>`;
+  box.innerHTML = html || `<div class="empty">${L('រកមិនឃើញ', 'Nothing found')}${st.isFull('orders') ? '' : `<div class="xs mut">${L(`កុម្មង់ចាស់ជាង ${st.WINDOW_DAYS} ថ្ងៃ៖ សូមរកក្នុង «ការកុម្មង់» › ទាំងអស់`, `Orders older than ${st.WINDOW_DAYS} days: search in Orders › All`)}</div>`}</div>`;
   box.hidden = false;
   const done = () => { box.hidden = true; $('#gSearch').value = ''; };
   $$('[data-p]', box).forEach(b => b.onclick = () => { done(); openProduct(b.dataset.p); });
   $$('[data-c]', box).forEach(b => b.onclick = () => { done(); openCustomer(b.dataset.c); });
   $$('[data-o]', box).forEach(b => b.onclick = () => { done(); openOrder(b.dataset.o); });
+}
+
+// ប្រាប់អ្នកប្រើ ពេលតួលេខមិនទាន់គ្រប់ ព្រោះប្រវត្តិចាស់កំពុងទាញ
+function partialNote() {
+  const need = current && current.needFull, old = $('#partial');
+  if (!need || st.ready(need)) { if (old) old.remove(); return; }
+  if (!old) $('#page').insertAdjacentHTML('afterbegin', `<div class="note info" id="partial" role="status">${L('កំពុងទាញប្រវត្តិទាំងអស់… តួលេខអាចមិនទាន់គ្រប់។ បើគ្មានអ៊ីនធឺណិត សូមភ្ជាប់សិន។', 'Loading full history… figures may be incomplete. Connect to the internet if you are offline.')}</div>`);
 }
 
 function route(force) {
@@ -283,8 +296,11 @@ function route(force) {
   if (current && current.unmount) { try { current.unmount(); } catch (e) {} }
   currentId = id; current = pg.mod;
   const el = $('#page'); el.innerHTML = '';
+  if (pg.feat && !has(pg.feat)) { current = null; el.innerHTML = `<div class="page-h"><div><h1>${pg.t()}</h1></div></div>` + lockedHTML(pg.feat); param = null; renderChrome(); return; }
+  if (pg.mod.needFull) st.ensureFull(pg.mod.needFull);
   try { pg.mod.mount(el, param); } catch (e) { console.error(e); el.innerHTML = `<div class="glass card note bad">${esc(e.message)}</div>`; }
   param = null;
+  partialNote();
   renderChrome();
   if (force !== true) window.scrollTo(0, 0);
 }

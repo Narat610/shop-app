@@ -33,8 +33,8 @@ export function seedDemo(D) {
   const names = ['សុខ ដារ៉ា', 'ចាន់ ថា', 'គីម ស្រីនិច', 'ហេង រដ្ឋា', 'វ៉ាន់ សុភ័ក្រ', 'លី ម៉េង', 'ស៊ុន ពិសី', 'ម៉ៅ សុខលី', 'ឈឹម វណ្ណា', 'ពៅ ចន្ទា', 'កែវ សុផល', 'នួន រតនា'];
   names.forEach((n, i) => D.customers['c' + i] = { id: 'c' + i, name: n, phone: '0' + (10 + i) + ' ' + (100 + i * 37) + ' ' + (200 + i * 53), addr: pick(['ភ្នំពេញ ខណ្ឌទួលគោក', 'ភ្នំពេញ ខណ្ឌចំការមន', 'សៀមរាប', 'បាត់ដំបង', 'កំពង់ចាម', 'តាកែវ']), createdAt: now - (60 - i * 4) * DAY });
   const chs = ['Facebook', 'Facebook', 'TikTok', 'TikTok', 'Telegram', 'ហាងផ្ទាល់'], sellers = ['សុខា', 'ដារ៉ា', 'ស្រីនិច'];
-  for (let i = 0; i < 70; i++) {
-    const age = Math.floor(rnd() * 75), at = now - age * DAY - Math.floor(rnd() * 10) * 3600e3;
+  for (let i = 0; i < 110; i++) {
+    const age = i < 70 ? Math.floor(rnd() * 75) : 130 + Math.floor(rnd() * 90), at = now - age * DAY - Math.floor(rnd() * 10) * 3600e3;
     const ci = Math.floor(Math.pow(rnd(), 1.6) * names.length), items = [];
     const n = 1 + Math.floor(rnd() * 2.4);
     for (let k = 0; k < n; k++) { const p = P[Math.floor(Math.pow(rnd(), 1.3) * P.length)]; if (items.find(x => x.pid === p[0])) continue; items.push({ pid: p[0], name: p[1], sku: p[2], qty: 1 + Math.floor(rnd() * (p[5] < 5 ? 4 : 1.5)), price: p[5], cost: p[4], wh: 'main' }); }

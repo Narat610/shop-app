@@ -1,6 +1,6 @@
 // ការកុម្មង់: បង្កើត កែ ស្ថានភាព វិក្កយបត្រ
 import * as st from '../store.js';
-import { S } from '../store.js';
+import { S, ensureFull } from '../store.js';
 import { $, $$, esc, num, r2, L, cfg, icon, toast, modal, confirmBox, money, riel, dt, scanBarcode, opts, copyText, printHTML } from '../ui.js';
 import { STATUS, statusBadge, statusLabel, ACTIVE, orderTotals, orders, orderNo, stockOps, pQty, pWh, products, findByCode, findCustomerByPhone, normPhone, rangeOf, RANGES, inR, whName } from '../logic.js';
 import { me, isManager, canProfit } from '../session.js';
@@ -21,7 +21,7 @@ export default {
     $('#oNew').onclick = () => openOrder();
     $('#oq').oninput = e => { q = e.target.value; draw(); };
     $('#ofc').onchange = e => { fc = e.target.value; draw(); };
-    $('#ofr').onchange = e => { fr = e.target.value; draw(); };
+    $('#ofr').onchange = e => { fr = e.target.value; if (['365', 'year', 'all'].includes(fr)) ensureFull('orders'); draw(); };
     draw();
     if (param && param.open) openOrder(param.open);
     if (param && param.new) openOrder();
@@ -161,7 +161,7 @@ export function openOrder(id) {
       if (!f.cname.value.trim()) f.cname.value = cu.name || '';
       if (!f.addr.value.trim()) f.addr.value = cu.addr || '';
       const n = Object.values(S.orders).filter(x => x.customerId === cu.id && ACTIVE(x.status)).length;
-      hint.innerHTML = `✓ ${L('អតិថិជនចាស់', 'Returning customer')} · ${n} ${L('កុម្មង់មុន', 'previous orders')}`;
+      hint.innerHTML = `✓ ${L('អតិថិជនចាស់', 'Returning customer')} · ${n} ${L('កុម្មង់មុន', 'previous orders')}${st.isFull('orders') ? '' : L(` (${st.WINDOW_DAYS} ថ្ងៃចុងក្រោយ)`, ` (last ${st.WINDOW_DAYS} days)`)}`;
     } else { custId = ex && normPhone(ex.customer?.phone) === normPhone(f.phone.value) ? ex.customerId : ''; hint.textContent = f.phone.value.trim() ? L('អតិថិជនថ្មី — នឹងរក្សាទុកដោយស្វ័យប្រវត្តិ', 'New customer — will be saved automatically') : ''; }
   };
   f.phone.addEventListener('input', lookup); f.phone.addEventListener('change', lookup);

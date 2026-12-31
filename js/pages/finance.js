@@ -8,6 +8,7 @@ import { me, isManager } from '../session.js';
 let el, fr = 'month', ft = '';
 
 export default {
+  needFull: ['orders', 'finance'],
   mount(root) {
     el = root;
     el.innerHTML = `<div class="page-h"><div><h1>${L('ហិរញ្ញវត្ថុ', 'Finance')}</h1><p>${L('ចំណូល ចំណាយ និងប្រាក់ចំណេញ', 'Income, expenses and profit')}</p></div>

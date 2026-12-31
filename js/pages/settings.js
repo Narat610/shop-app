@@ -5,6 +5,8 @@ import { $, $$, esc, num, L, lang, setLang, cfg, icon, toast, confirmBox, compre
 import { BGS, ACCENTS, look, applyLook } from '../look.js';
 import { me, isOwner, isManager } from '../session.js';
 import { pQty } from '../logic.js';
+import * as lic from '../license.js';
+import { planKey, planName, has, limit, FEATURE_NAMES, contactHTML, SELLER } from '../plan.js';
 
 let el;
 const saveShop = d => st.set('settings', 'shop', d, true);
@@ -20,6 +22,7 @@ const chips = (arr, key) => `<div class="row" style="gap:6px">${arr.map((v, i) =
 function draw() {
   const c = cfg(), o = isOwner(), lk = look();
   el.innerHTML = `<div class="page-h"><div><h1>${L('ការកំណត់', 'Settings')}</h1><p>${o ? L('ការកំណត់ហាងប្តូរសម្រាប់គ្រប់គ្នា ចំណែករូបរាងប្តូរតែលើឧបករណ៍នេះ', 'Shop settings apply to everyone; appearance applies to this device') : L('រូបរាង និងភាសា (សម្រាប់ឧបករណ៍នេះ)', 'Appearance and language (this device)')}</p></div></div>
+  ${o ? planCard() : ''}
   ${o ? `<div class="glass card stack"><h2>${L('ហាង', 'Shop')}</h2>
     <div class="row" style="align-items:center"><div class="logo" style="width:80px;height:80px;font-size:28px" id="sLogo">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : initials(c.name)}</div>
       <div class="stack" style="gap:8px"><button class="btn" id="sLogoUp">${icon('upload')}${L('បញ្ចូល Logo', 'Upload logo')}</button>${c.logo ? `<button class="btn sm" id="sLogoDel">${icon('trash')}${L('ដក Logo ចេញ', 'Remove logo')}</button>` : ''}</div></div>
@@ -40,7 +43,7 @@ function draw() {
   <div class="grid g2">
     <div class="glass card stack"><h2>${L('ឃ្លាំង', 'Warehouses')}</h2>
       ${c.warehouses.map((w, i) => `<div class="row" style="flex-wrap:nowrap"><input class="in" data-wh="${i}" value="${esc(w.name)}"><span class="badge">${Object.values(S.products).reduce((a, p) => a + num((p.stock || {})[w.id]), 0)}</span>${c.warehouses.length > 1 ? `<button class="icon-btn" data-whdel="${i}" aria-label="${L('លុប', 'Delete')}">${icon('trash')}</button>` : ''}</div>`).join('')}
-      <div class="row"><button class="btn" id="whAdd">${icon('plus')}${L('បន្ថែមឃ្លាំង', 'Add warehouse')}</button><button class="btn pri" id="whSave">${L('រក្សាទុកឈ្មោះ', 'Save names')}</button></div></div>
+      <div class="row">${c.warehouses.length < limit('warehouses') ? `<button class="btn" id="whAdd">${icon('plus')}${L('បន្ថែមឃ្លាំង', 'Add warehouse')}</button>` : `<span class="sm mut">🔒 ${L(`កញ្ចប់ ${planName()} ប្រើបាន ${limit('warehouses')} ឃ្លាំង`, `${planName()} plan: ${limit('warehouses')} warehouse(s)`)}</span>`}<button class="btn pri" id="whSave">${L('រក្សាទុកឈ្មោះ', 'Save names')}</button></div></div>
     <div class="glass card stack"><h2>${L('សាច់ប្រាក់ និងធនាគារ', 'Cash & bank accounts')}</h2>
       ${c.accounts.map((a, i) => `<div class="row" style="flex-wrap:nowrap"><b class="grow">${esc(a)}</b><label class="f" style="width:150px">${L('សមតុល្យដើម $', 'Opening $')}<input class="in" type="number" step="0.01" data-open="${esc(a)}" value="${num((c.opening || {})[a])}"></label>${c.accounts.length > 1 ? `<button class="icon-btn" data-accdel="${i}" style="align-self:flex-end" aria-label="${L('លុប', 'Delete')}">${icon('trash')}</button>` : ''}</div>`).join('')}
       <div class="row" style="flex-wrap:nowrap"><input class="in" id="accNew" placeholder="${L('ឧ. Wing', 'e.g. Wing')}"><button class="btn" id="accAdd">${icon('plus')}</button></div>
@@ -63,7 +66,7 @@ function draw() {
       <label class="f">${L('ធ្វើឲ្យផ្ទៃក្រោយងងឹត', 'Darken background')} <input type="range" id="gSh" min="0" max="0.6" step="0.02" value="${lk.shade}"></label></div>
     <div><div class="sm mut" style="margin-bottom:6px">${L('ពណ៌សំខាន់', 'Accent colour')}</div><div class="swatches">${ACCENTS.map(a => `<button class="swatch ${lk.acc === a ? 'on' : ''}" data-acc="${a}" style="background:${a};width:44px;height:44px;border-radius:99px" aria-label="${a}"></button>`).join('')}</div></div></div>
 
-  ${isManager() ? `<div class="glass card stack"><h2>${L('ទិន្នន័យបម្រុងទុក (Backup)', 'Backup')}</h2>
+  ${isManager() && has('backup') ? `<div class="glass card stack"><h2>${L('ទិន្នន័យបម្រុងទុក (Backup)', 'Backup')}</h2>
     <p class="sm mut" style="margin:0">${L('ទាញយកទិន្នន័យទាំងអស់ (ផលិតផល កុម្មង់ អតិថិជន ហិរញ្ញវត្ថុ ...) ជាឯកសារ JSON ទុកក្នុងកុំព្យូទ័រ។ គួរធ្វើរៀងរាល់សប្តាហ៍។', 'Download all data (products, orders, customers, finance …) as a JSON file. Do this weekly.')}</p>
     <button class="btn" id="bk" style="align-self:flex-start">${icon('download')}${L('ទាញយក Backup', 'Download backup')}</button></div>` : ''}
 
@@ -74,6 +77,20 @@ function draw() {
     <div class="sm mut">${esc(me.email)}</div>
     <div class="row"><button class="btn" id="pwReset">${icon('key')}${L('ប្តូរពាក្យសម្ងាត់ (ផ្ញើអ៊ីមែល)', 'Change password (email link)')}</button><button class="btn" id="logout">${icon('logout')}${L('ចាកចេញ', 'Sign out')}</button></div></div>`;
   bind();
+}
+
+function planCard() {
+  const lim = v => v === Infinity ? L('គ្មានដែនកំណត់', 'Unlimited') : v;
+  const users = Object.values(S.users).filter(u => ['owner', 'manager', 'staff'].includes(u.role)).length;
+  const c = contactHTML();
+  return `<div class="glass card stack"><div class="card-h"><h2>${L('កញ្ចប់របស់ហាង', 'Your plan')}</h2><span class="plan-badge">★ ${planName()}</span></div>
+    <div class="grid g3">
+      <div class="glass kpi"><div class="l">${L('អ្នកប្រើ', 'Users')}</div><div class="v" style="font-size:22px">${users} / ${lim(limit('users'))}</div></div>
+      <div class="glass kpi"><div class="l">${L('ឃ្លាំង', 'Warehouses')}</div><div class="v" style="font-size:22px">${cfg().warehouses.length} / ${lim(limit('warehouses'))}</div></div>
+      <div class="glass kpi"><div class="l">${L('មុខងារបន្ថែម', 'Extra features')}</div><div class="v" style="font-size:22px">${Object.keys(FEATURE_NAMES).filter(has).length} / ${Object.keys(FEATURE_NAMES).length}</div></div></div>
+    <div class="row sm" style="gap:8px 16px">${Object.entries(FEATURE_NAMES).map(([k, n]) => `<span>${has(k) ? '✅' : '🔒'} ${L(n[0], n[1])}</span>`).join('')}</div>
+    ${planKey !== 'pro' ? `<div class="note info">${L('ចង់បានមុខងារបន្ថែម? សូមទាក់ទង', 'Want more features? Contact')} <b>${esc(SELLER.name)}</b>${c ? ' · ' + c : ''}</div>` : ''}
+    ${st.isDemo ? '' : `<div class="row sm"><span class="mut grow">License Key: ${esc(String(lic.read().key || '').slice(0, 8))}… · ${L('ឧបករណ៍អតិបរមា', 'Max devices')}: ${limit('devices')}</span><a class="btn sm" href="activate.html">${icon('key')}${L('ប្តូរ License Key', 'Change license key')}</a></div>`}</div>`;
 }
 
 function bind() {
@@ -113,9 +130,12 @@ function bind() {
   on('#gBl', 'oninput', e => { pref.set('blur', e.target.value); applyLook(); });
   on('#gSh', 'oninput', e => { pref.set('shade', e.target.value); applyLook(); });
   $$('[data-acc]').forEach(b => b.onclick = () => { pref.set('acc', b.dataset.acc); applyLook(); draw(); });
-  on('#bk', 'onclick', () => {
-    const data = { app: 'shop-stock', exportedAt: new Date().toISOString(), by: me.email };
-    ['products', 'orders', 'customers', 'suppliers', 'moves', 'finance', 'settings', 'users'].forEach(k => data[k] = S[k]);
+  on('#bk', 'onclick', async () => {
+    const btn = $('#bk'), data = { app: 'shop-stock', exportedAt: new Date().toISOString(), by: me.email };
+    btn.disabled = true; toast(L('កំពុងទាញទិន្នន័យទាំងអស់…', 'Downloading all data…'));
+    try { await Promise.all(st.COLS.map(async k => { data[k] = await st.fetchAll(k); })); }
+    catch (e) { console.error(e); toast(L('ធ្វើ Backup មិនបាន។ សូមពិនិត្យអ៊ីនធឺណិត ហើយព្យាយាមម្តងទៀត។', 'Backup failed. Check your internet and try again.'), 'err'); return; }
+    finally { btn.disabled = false; }
     const d = new Date();
     download(`backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`, new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
     toast(L('បានទាញយក Backup ✓', 'Backup downloaded ✓'), 'ok');

@@ -8,6 +8,7 @@ import { me, isManager } from '../session.js';
 let el, q = '', sort = 'spent';
 
 export default {
+  needFull: ['orders'],
   mount(root, param) {
     el = root;
     el.innerHTML = `<div class="page-h"><div><h1>${L('អតិថិជន', 'Customers')}</h1><p id="cSum"></p></div>
@@ -47,6 +48,7 @@ function draw() {
 }
 
 export function openCustomer(id) {
+  st.ensureFull('orders');
   const ex = id ? S.customers[id] : null;
   const c = ex ? { ...ex } : { name: '', phone: '', addr: '', note: '' };
   const os = ex ? Object.values(S.orders).filter(o => o.customerId === id).sort((a, b) => b.at - a.at) : [];

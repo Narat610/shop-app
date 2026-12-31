@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>បើកដំណើរការកម្មវិធី</title>
+<meta name="theme-color" content="#14361f">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="bg"></div>
+<div class="center-screen">
+  <form class="glass auth-card" id="form" novalidate>
+    <h1>បើកដំណើរការកម្មវិធី</h1>
+    <p>សូមបញ្ចូល License Key ដែលអ្នកបានទទួល</p>
+    <label class="f">License Key<input class="in" id="key" placeholder="STD-XXXX-XXXX-XXXXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+    <div id="msg" class="note bad" role="alert" hidden></div>
+    <button class="btn pri" id="btn" type="submit">បើកដំណើរការ</button>
+  </form>
+</div>
+<script type="module">
+import { applyLook } from './js/look.js';
+import { read, verify } from './js/license.js';
+applyLook();
+const TEXT = {
+  'invalid license key': 'License Key មិនត្រឹមត្រូវ។ សូមពិនិត្យអក្សរ និងលេខម្តងទៀត។',
+  'license suspended': 'License នេះត្រូវបានផ្អាក។ សូមទាក់ទងអ្នកលក់កម្មវិធី។',
+  'device limit reached': 'License នេះបានប្រើគ្រប់ចំនួនឧបករណ៍ហើយ។ សូមទាក់ទងអ្នកលក់កម្មវិធី។',
+  'transfer limit reached': 'ឧបករណ៍ត្រូវបានផ្លាស់ប្តូររួចហើយ។ អាចផ្លាស់ប្តូរម្តងទៀតបានក្នុង 30 ថ្ងៃ។ សូមទាក់ទងអ្នកលក់បើត្រូវការជំនួយ។',
+  network: 'មិនអាចភ្ជាប់ទៅ Server បានទេ។ សូមពិនិត្យអ៊ីនធឺណិត ហើយព្យាយាមម្តងទៀត។',
+  offline: 'កម្មវិធីមិនបានពិនិត្យ License លើសពី ១៤ ថ្ងៃហើយ។ សូមភ្ជាប់អ៊ីនធឺណិត រួចចុច «បើកដំណើរការ»។'
+};
+const key = document.getElementById('key'), msg = document.getElementById('msg'), btn = document.getElementById('btn');
+const say = r => { msg.textContent = TEXT[r] || r; msg.hidden = false; };
+const old = read();
+key.value = old.key || '';
+if (old.blocked) say(old.blocked);
+else if (new URLSearchParams(location.search).get('why') === 'offline') say('offline');
+document.getElementById('form').onsubmit = async e => {
+  e.preventDefault();
+  const k = key.value.trim().toUpperCase();
+  if (!k) return say('សូមបញ្ចូល License Key');
+  btn.disabled = true; msg.hidden = true;
+  const r = await verify(k);
+  if (r === 'ok') { location.replace('./'); return; }
+  say(r); btn.disabled = false;
+};
+</script>
+</body>
+</html>

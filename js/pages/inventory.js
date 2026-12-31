@@ -4,6 +4,7 @@ import { S, INC } from '../store.js';
 import { $, $$, esc, num, r2, L, cfg, icon, toast, money, dt, scanBarcode, thumb, opts, qty } from '../ui.js';
 import { pQty, pWh, minOf, stockState, stockBadge, products, findByCode, MOVE, moveBadge, whName } from '../logic.js';
 import { me, canProfit } from '../session.js';
+import { has } from '../plan.js';
 
 let el, tab = 'levels', q = '', wh = '', sf = '', hq = '', ht = '', pre = null;
 
@@ -40,6 +41,7 @@ function drawTab() {
   $$('#iTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
   summary();
   const body = $('#iBody');
+  if (tab === 'history') st.ensureFull('moves');
   if (tab === 'levels') {
     body.innerHTML = `<div class="glass card"><div class="row" style="margin-bottom:12px">
       <label class="search grow" style="background:rgba(255,255,255,.14)">${icon('search')}<input id="iq" type="search" placeholder="${L('ស្វែងរកផលិតផល ឬ SKU', 'Search product or SKU')}" value="${esc(q)}"></label>
@@ -89,7 +91,7 @@ function drawMove() {
     <div class="row" style="gap:6px;flex-wrap:nowrap"><label class="f grow">${L('ផលិតផល', 'Product')}<select class="in" name="pid" required><option value="">${L('— ជ្រើសផលិតផល —', '— Choose product —')}</option>${products().map(p => `<option value="${esc(p.id)}"${p.id === p0.pid ? ' selected' : ''}>${esc(p.name)}${p.sku ? ' · ' + esc(p.sku) : ''}</option>`).join('')}</select></label>
       <button type="button" class="icon-btn" id="mvScan" style="align-self:flex-end" aria-label="${L('ស្កេន', 'Scan')}">${icon('scan')}</button></div>
     <div id="mvInfo" class="note info" hidden></div>
-    <div class="tabs" id="mvType">${Object.entries(MOVE).map(([k, v]) => `<button type="button" data-k="${k}">${L(v[0], v[1])}</button>`).join('')}</div>
+    <div class="tabs" id="mvType">${Object.entries(MOVE).filter(([k]) => has('damaged') || ['in', 'out', 'adjust'].includes(k)).filter(([k]) => k !== 'transfer' || c.warehouses.length > 1).map(([k, v]) => `<button type="button" data-k="${k}">${L(v[0], v[1])}</button>`).join('')}</div>
     <div class="form">
       <label class="f">${L('ឃ្លាំង', 'Warehouse')}<select class="in" name="wh">${opts(c.warehouses, p0.wh || c.warehouses[0].id, 'id', 'name')}</select></label>
       <label class="f" id="toWhL">${L('ផ្ទេរទៅឃ្លាំង', 'To warehouse')}<select class="in" name="toWh">${opts(c.warehouses, (c.warehouses[1] || c.warehouses[0]).id, 'id', 'name')}</select></label>

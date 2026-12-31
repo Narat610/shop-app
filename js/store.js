@@ -44,14 +44,35 @@ export const del = (c, id) => guard(B.del(c, id));
 export const batch = ops => guard(B.batch(ops));
 export async function add(c, d) { const id = newId(); set(c, id, d).catch(() => {}); return id; }
 
-let unsubs = [];
+/* ដើម្បីសន្សំការអានទិន្នន័យ (ដែនកំណត់ឥតគិតថ្លៃ Firebase):
+   កុម្មង់ ប្រវត្តិស្តុក និងហិរញ្ញវត្ថុ ទាញតែ WINDOW_DAYS ថ្ងៃចុងក្រោយ
+   ហើយទាញប្រវត្តិទាំងអស់ តែពេលបើកទំព័រដែលត្រូវការ (របាយការណ៍ អតិថិជន ...) */
+export const WINDOW_DAYS = 120;
+const WINDOWED = ['orders', 'moves', 'finance'];
+const full = new Set(), done = new Set();   // done = ទទួលទិន្នន័យទាំងអស់ពី Server ហើយ (មិនមែនតែពី cache)
+let unsubMap = {};
+const listen = (c, since) => {
+  if (unsubMap[c]) { try { unsubMap[c](); } catch (e) {} }
+  unsubMap[c] = B.subscribe(c, (data, fromServer) => {
+    S[c] = data; loaded[c] = true;
+    if (fromServer && !since) done.add(c);
+    emit(c);
+    // គ្មានកុម្មង់ក្នុងរយៈពេលនេះ: ទាញទាំងអស់ ដើម្បីកុំឲ្យលេខកុម្មង់ថ្មីជាន់លេខចាស់
+    if (c === 'orders' && since && fromServer && !Object.keys(data).length) setTimeout(() => ensureFull('orders'), 0);
+  }, e => { errHandler(e); }, since);
+};
+// ទិន្នន័យទាំងអស់មកដល់ហើយឬនៅ
+export const ready = cols => [].concat(cols).every(c => !WINDOWED.includes(c) || done.has(c));
+// អានទិន្នន័យទាំងអស់ផ្ទាល់ពី Server (សម្រាប់ Backup)។ គ្មានអ៊ីនធឺណិត = error
+export const fetchAll = c => B.all(c);
+export const isFull = c => !WINDOWED.includes(c) || full.has(c);
+export function ensureFull(cols) { for (const c of [].concat(cols)) if (!isFull(c)) { full.add(c); listen(c, 0); } }
 export function startSync(cols = COLS) {
   stopSync();
-  for (const c of cols) {
-    unsubs.push(B.subscribe(c, data => { S[c] = data; loaded[c] = true; emit(c); }, e => { errHandler(e); }));
-  }
+  const since = Date.now() - WINDOW_DAYS * 864e5;
+  for (const c of cols) listen(c, WINDOWED.includes(c) ? since : 0);
 }
-export function stopSync() { unsubs.forEach(u => { try { u(); } catch (e) {} }); unsubs = []; COLS.forEach(c => { S[c] = {}; loaded[c] = false; }); }
+export function stopSync() { Object.values(unsubMap).forEach(u => { try { u(); } catch (e) {} }); unsubMap = {}; full.clear(); done.clear(); COLS.forEach(c => { S[c] = {}; loaded[c] = false; }); }
 
 /* ---------- Firebase ---------- */
 async function fbBackend() {
@@ -97,9 +118,16 @@ async function fbBackend() {
         await b.commit();
       }
     },
-    subscribe: (c, cb, err) => F.onSnapshot(F.collection(db, c), snap => {
-      const o = {}; snap.forEach(d => { o[d.id] = { id: d.id, ...d.data() }; }); cb(o);
-    }, err)
+    all: async c => { const o = {}; (await F.getDocsFromServer(F.collection(db, c))).forEach(d => { o[d.id] = { id: d.id, ...d.data() }; }); return o; },
+    subscribe: (c, cb, err, since) => {
+      let first = true, server = false;
+      return F.onSnapshot(since ? F.query(F.collection(db, c), F.where('at', '>=', since)) : F.collection(db, c), { includeMetadataChanges: true }, snap => {
+        const now = server || !snap.metadata.fromCache;
+        if (!first && now === server && !snap.docChanges().length) return;   // ប្តូរតែ metadata: មិនចាំបាច់គូរឡើងវិញ
+        first = false; server = now;
+        const o = {}; snap.forEach(d => { o[d.id] = { id: d.id, ...d.data() }; }); cb(o, server);
+      }, err);
+    }
   };
 }
 
@@ -143,6 +171,11 @@ async function localBackend() {
     update: (c, id, d) => run([{ op: 'update', col: c, id, data: d }]),
     del: (c, id) => run([{ op: 'delete', col: c, id }]),
     batch: ops => run(ops),
-    subscribe: (c, cb) => { (listeners[c] = listeners[c] || []).push(cb); setTimeout(() => cb(JSON.parse(JSON.stringify(D[c]))), 0); return () => { listeners[c] = listeners[c].filter(f => f !== cb); }; }
+    all: async c => JSON.parse(JSON.stringify(D[c])),
+    subscribe: (c, cb, err, since) => {
+      const f = data => { if (!since) return cb(data, true); const o = {}; for (const k in data) if ((data[k].at || 0) >= since) o[k] = data[k]; cb(o, true); };
+      (listeners[c] = listeners[c] || []).push(f); setTimeout(() => f(JSON.parse(JSON.stringify(D[c]))), 0);
+      return () => { listeners[c] = listeners[c].filter(x => x !== f); };
+    }
   };
 }
